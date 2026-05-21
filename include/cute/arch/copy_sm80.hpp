@@ -34,6 +34,12 @@
 
 #include <cute/arch/copy.hpp>
 
+#if (defined(__CUDACC_VER_MAJOR__) && (__CUDACC_VER_MAJOR__ > 11 || (__CUDACC_VER_MAJOR__ == 11 && __CUDACC_VER_MINOR__ >= 4)))
+#  define CUTE_ARCH_CP_ASYNC_L2_PREFETCH_ENABLED 1
+#else
+#  define CUTE_ARCH_CP_ASYNC_L2_PREFETCH_ENABLED 0
+#endif
+
 // Config
 #if (defined(__CUDA_ARCH__) && (__CUDA_ARCH__ >= 800))
 #  define CUTE_ARCH_CP_ASYNC_SM80_ENABLED
@@ -59,7 +65,12 @@ struct SM80_CP_ASYNC_CACHEALWAYS
 #if defined(CUTE_ARCH_CP_ASYNC_SM80_ENABLED)
     TS const* gmem_ptr    = &gmem_src;
     uint32_t smem_int_ptr = cast_smem_ptr_to_uint(&smem_dst);
-    asm volatile("cp.async.ca.shared.global.L2::128B [%0], [%1], %2;\n"
+    asm volatile(
+#if CUTE_ARCH_CP_ASYNC_L2_PREFETCH_ENABLED
+        "cp.async.ca.shared.global.L2::128B [%0], [%1], %2;\n"
+#else
+        "cp.async.ca.shared.global [%0], [%1], %2;\n"
+#endif
         :: "r"(smem_int_ptr),
            "l"(gmem_ptr),
            "n"(sizeof(TS)));
@@ -86,7 +97,12 @@ struct SM80_CP_ASYNC_CACHEGLOBAL
 #if defined(CUTE_ARCH_CP_ASYNC_SM80_ENABLED)
     TS const* gmem_ptr    = &gmem_src;
     uint32_t smem_int_ptr = cast_smem_ptr_to_uint(&smem_dst);
-    asm volatile("cp.async.cg.shared.global.L2::128B [%0], [%1], %2;\n"
+    asm volatile(
+#if CUTE_ARCH_CP_ASYNC_L2_PREFETCH_ENABLED
+        "cp.async.cg.shared.global.L2::128B [%0], [%1], %2;\n"
+#else
+        "cp.async.cg.shared.global [%0], [%1], %2;\n"
+#endif
         :: "r"(smem_int_ptr),
            "l"(gmem_ptr),
            "n"(sizeof(TS)));
@@ -115,7 +131,12 @@ struct SM80_CP_ASYNC_CACHEALWAYS_ZFILL
     TS const* gmem_ptr    = &gmem_src;
     uint32_t smem_int_ptr = cast_smem_ptr_to_uint(&smem_dst);
     int src_size = pred ? sizeof(TS) : 0;
-    asm volatile("cp.async.ca.shared.global.L2::128B [%0], [%1], %2, %3;\n"
+    asm volatile(
+#if CUTE_ARCH_CP_ASYNC_L2_PREFETCH_ENABLED
+        "cp.async.ca.shared.global.L2::128B [%0], [%1], %2, %3;\n"
+#else
+        "cp.async.ca.shared.global [%0], [%1], %2, %3;\n"
+#endif
         :: "r"(smem_int_ptr),
            "l"(gmem_ptr),
            "n"(sizeof(TS)),
@@ -145,7 +166,12 @@ struct SM80_CP_ASYNC_CACHEGLOBAL_ZFILL
     TS const* gmem_ptr    = &gmem_src;
     uint32_t smem_int_ptr = cast_smem_ptr_to_uint(&smem_dst);
     int src_size = pred ? sizeof(TS) : 0;
-    asm volatile("cp.async.cg.shared.global.L2::128B [%0], [%1], %2, %3;\n"
+    asm volatile(
+#if CUTE_ARCH_CP_ASYNC_L2_PREFETCH_ENABLED
+        "cp.async.cg.shared.global.L2::128B [%0], [%1], %2, %3;\n"
+#else
+        "cp.async.cg.shared.global [%0], [%1], %2, %3;\n"
+#endif
         :: "r"(smem_int_ptr),
            "l"(gmem_ptr),
            "n"(sizeof(TS)),
